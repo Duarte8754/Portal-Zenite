@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<title>Portal Zênite</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+* { box-sizing: border-box; margin:0; padding:0; font-family: Arial, sans-serif; }
+body { background:#f5f5f5; }
+header { background:blue; color:skyblue; padding:15px; text-align:center; }
+.container { padding:20px; max-width:900px; margin:auto; }
+button { width:100%; padding:12px; margin:5px 0; border:none; background:#2c7be5; color:white; font-size:16px; border-radius:5px; cursor:pointer; }
+button:hover { background:#1a5fc4; }
+input, select { width:100%; padding:10px; margin:5px 0; }
+.card { background:white; padding:15px; border-radius:5px; margin:10px 0; box-shadow:0 2px 5px rgba(0,0,0,0.1); }
+.hidden { display:none; }
+table { width:100%; border-collapse: collapse; margin-top:10px; }
+th, td { padding:8px; border:1px solid #ddd; text-align:center; }
+th { background:#2c7be5; color:white; }
+.pago { color:green; font-weight:bold; }
+.divida { color:red; font-weight:bold; }
+footer { text-align:center; margin-top:20px; font-size:14px; color:#333; }
+</style>
+</head>
+<body>
+
+<header><h2>Portal Zênite</h2></header>
+<div class="container">
+
+<!-- HOME -->
+<div id="home">
+    <p>Bem-vindo(a) ao Portal Zênite, Portal de Explicações Online! Aqui você pode se inscrever gratuitamente, matricular-se nas aulas e acompanhar seu progresso e suas notas. Aproveite a sua experiência de aprendizado!. Inscrição gratuita para iniciar.</p>
+    <button onclick="mostrar('inscricao')">Fazer Inscrição</button>
+    <button onclick="mostrar('login')">Login do Aluno / Admin</button>
+</div>
+
+<!-- INSCRIÇÃO -->
+<div id="inscricao" class="hidden">
+    <h3>Inscrição Gratuita</h3>
+    <input id="nome" placeholder="Nome completo">
+    <input id="email" placeholder="Email">
+    <input id="telefone" placeholder="Telefone (WhatsApp)">
+    <input id="senha" type="password" placeholder="Criar senha">
+    <select id="classe" onchange="carregarDisciplinas()">
+        <option value="">Selecione a classe</option>
+        <option value="10">10ª Classe</option>
+        <option value="11">11ª Classe</option>
+        <option value="12">12ª Classe</option>
+    </select>
+    <div id="disciplinasContainer" class="card hidden">
+        <p>Selecione as disciplinas que pretende frequentar:</p>
+        <div id="disciplinasCheckboxes"></div>
+    </div>
+    <button onclick="inscrever()">Enviar Inscrição</button>
+    <button onclick="voltar()">Voltar</button>
+</div>
+
+<!-- LOGIN -->
+<div id="login" class="hidden">
+    <h3>Login</h3>
+    <input id="loginEmail" placeholder="Email">
+    <input id="loginSenha" type="password" placeholder="Senha">
+    <button onclick="login()">Entrar</button>
+    <button onclick="voltar()">Voltar</button>
+</div>
+
+<!-- ÁREA DO ALUNO -->
+<div id="aluno" class="hidden">
+    <h3>Área do Aluno</h3>
+    <p><b>Nome:</b> <span id="alunoNome"></span></p>
+    <p><b>Status:</b> <span id="alunoStatus"></span></p>
+    <p><b>Número do Aluno:</b> <span id="alunoNumero"></span></p>
+    <p><b>Número da Instituição:</b> <span id="numeroInstituicao">001</span></p>
+
+    <div class="card" id="progressoAlunoCard">
+        <h4>Progresso</h4>
+        <p>Total de aulas: <span id="totalAulas"></span></p>
+        <p>Aulas realizadas: <span id="aulasRealizadas"></span></p>
+        <p>Faltas: <span id="faltas"></span></p>
+        <p>Participação: <span id="participacao"></span></p>
+    </div>
+
+    <div class="card" id="notasAlunoCard">
+        <h4>Notas por Disciplina</h4>
+        <div id="notasAluno"></div>
+    </div>
+
+    <div class="card" id="planoAlunoCard">
+        <h4>Plano de Pagamento</h4>
+        <p>Escolha a modalidade de pagamento:</p>
+        <select id="modalidadePagamento">
+            <option value="">Selecione a modalidade</option>
+            <option value="Empresa">Empresa</option>
+            <option value="Emola">Emola</option>
+            <option value="MKesh">M-Kesh</option>
+        </select>
+        <p>Importar comprovante de pagamento:</p>
+        <input type="file" id="comprovantePagamento" accept="image/*">
+        <button onclick="enviarPagamento()">Enviar Comprovante</button>
+        <div id="planoAluno"></div>
+    </div>
+
+    <div class="card" id="extratoAlunoCard">
+        <h4>Extrato Financeiro</h4>
+        <div id="extratoAluno"></div>
+    </div>
+
+    <button onclick="logout()">Sair</button>
+    <footer>WhatsApp da Instituição: +258 XXX XXX XXX</footer>
+</div>
+
+<!-- ÁREA DO ADMIN -->
+<div id="admin" class="hidden">
+    <h3>Área do Administrador</h3>
+    <button onclick="renderAlunos()">Ver Alunos</button>
+    <button onclick="pesquisarAluno()">Procurar Aluno</button>
+    <div id="listaAlunos"></div>
+    <button onclick="voltarAdmin()">Sair</button>
+</div>
+
+</div>
+
+<script>
+// ===== DADOS =====
+let alunos = JSON.parse(localStorage.getItem("alunos")) || [];
+let usuarioAtual = null;
+let numeroAlunoAtual = alunos.length ? Math.max(...alunos.map(a=>a.numeroAluno)) : 1000;
+
+// ===== NAVEGAÇÃO =====
+function mostrar(id){document.querySelectorAll('.container > div').forEach(d=>d.classList.add('hidden')); document.getElementById(id).classList.remove('hidden');}
+function voltar(){mostrar('home');}
+function voltarAdmin(){usuarioAtual=null; mostrar('home');}
+
+// ===== DISCIPLINAS =====
+const disciplinasPorClasse = {
+    "10": ["Português","Matemática","Física","Química","Biologia","História","Geografia","Inglês","Francês"],
+    "11": ["Português","Matemática","Física","Química","Biologia","História","Geografia","Inglês","Francês","Filosofia","Noções de Empreendedorismo"],
+    "12": ["Português","Matemática","Física","Química","Biologia","História","Geografia","Inglês","Francês","Filosofia","Noções de Empreendedorismo"]
+};
+function carregarDisciplinas(){
+    const classe=document.getElementById("classe").value;
+    const container=document.getElementById("disciplinasContainer");
+    const checkboxesDiv=document.getElementById("disciplinasCheckboxes");
+    checkboxesDiv.innerHTML="";
+    if(!classe){container.classList.add("hidden"); return;}
+    disciplinasPorClasse[classe].forEach(d=>{
+        const cb=document.createElement("input");
+        cb.type="checkbox"; cb.value=d; cb.id="disc_"+d;
+        const label=document.createElement("label"); label.htmlFor=cb.id; label.innerText=d;
+        checkboxesDiv.appendChild(cb); checkboxesDiv.appendChild(label); checkboxesDiv.appendChild(document.createElement("br"));
+    });
+    container.classList.remove("hidden");
+}
+
+// ===== INSCRIÇÃO =====
+function inscrever(){
+    const nomeVal=nome.value.trim(), emailVal=email.value.trim(), senhaVal=senha.value.trim(), telefoneVal=telefone.value.trim();
+    const classeVal=classe.value;
+    const disciplinas=Array.from(document.querySelectorAll('#disciplinasCheckboxes input[type=checkbox]:checked')).map(cb=>cb.value);
+    if(!nomeVal||!emailVal||!senhaVal||!telefoneVal||!classeVal||disciplinas.length===0){alert("Preencha todos os campos e selecione disciplinas!"); return;}
+    numeroAlunoAtual+=1;
+    let aluno={nome:nomeVal,email:emailVal,telefone:telefoneVal,senha:senhaVal,numeroAluno:numeroAlunoAtual,numeroInstituicao:"001",
+        classe:classeVal,disciplinas:disciplinas,status:"Inscrito",modalidadePagamento:"",comprovantePagamento:null,notas:{},progresso:{},
+        plano:{mensalidade:1500,vencimento:"Dia 5",pago:false},extrato:[]};
+    disciplinas.forEach(d=>{aluno.notas[d]={teste1:"-",teste2:"-",testeFinal:"-",media:"-"}; aluno.progresso[d]={totalAulas:12,aulasRealizadas:0,faltas:0,participacao:"Boa"};});
+    ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"].forEach(m=>aluno.extrato.push({mes:m,valor:1500,pago:false}));
+    alunos.push(aluno);
+    localStorage.setItem("alunos",JSON.stringify(alunos));
+    alert("Inscrição realizada! Guarde seu número de aluno: "+aluno.numeroAluno);
+    mostrar('login');
+}
+
+// ===== LOGIN =====
+function login(){
+    let emailVal=loginEmail.value.trim(), senhaVal=loginSenha.value.trim();
+    if(emailVal==="admin@admin.com" && senhaVal==="admin123"){usuarioAtual={admin:true}; mostrar('admin'); return;}
+    let aluno=alunos.find(a=>a.email===emailVal && a.senha===senhaVal);
+    if(!aluno){alert("Email ou senha incorretos"); return;}
+    usuarioAtual=aluno; renderAluno(); mostrar('aluno');
+}
+
+// ===== LOGOUT =====
+function logout(){usuarioAtual=null; mostrar('home');}
+
+// ===== ALUNO =====
+function renderAluno(){
+    alunoNome.innerText=usuarioAtual.nome;
+    alunoStatus.innerText=usuarioAtual.status;
+    alunoNumero.innerText=usuarioAtual.numeroAluno;
+    let prog=Object.values(usuarioAtual.progresso)[0];
+    totalAulas.innerText=prog.totalAulas; aulasRealizadas.innerText=prog.aulasRealizadas; faltas.innerText=prog.faltas; participacao.innerText=prog.participacao;
+    let notasHTML=""; for(const disc in usuarioAtual.notas){let n=usuarioAtual.notas[disc]; notasHTML+=`<h5>${disc}</h5><p>Teste1: ${n.teste1} | Teste2: ${n.teste2} | Final: ${n.testeFinal} | Média: ${n.media}</p>`;}
+    notasAluno.innerHTML=notasHTML;
+    planoAluno.innerHTML=`<p>Mensalidade: ${usuarioAtual.plano.mensalidade} MT</p><p>Vencimento: ${usuarioAtual.plano.vencimento}</p><p>Status: ${usuarioAtual.plano.pago ? '<span class="pago">Pago ✅</span>' : '<span class="divida">Em Dívida ❌</span>'}</p>`;
+    let extratoHTML="<table><tr><th>Mês</th><th>Valor</th><th>Status</th></tr>";
+    usuarioAtual.extrato.forEach(e=>{extratoHTML+=`<tr><td>${e.mes}</td><td>${e.valor} MT</td><td>${e.pago ? '<span class="pago">Pago ✅</span>' : '<span class="divida">Em Dívida ❌</span>'}</td></tr>`;});
+    extratoHTML+="</table>"; extratoAluno.innerHTML=extratoHTML;
+}
+
+// ===== ENVIAR PAGAMENTO =====
+function enviarPagamento(){
+    const modalidade=document.getElementById("modalidadePagamento").value;
+    const fileInput=document.getElementById("comprovantePagamento");
+    if(!modalidade){alert("Escolha a modalidade de pagamento."); return;}
+    if(fileInput.files.length===0){alert("Selecione o comprovante de pagamento."); return;}
+    usuarioAtual.modalidadePagamento=modalidade;
+    usuarioAtual.comprovantePagamento=fileInput.files[0]; // guarda o arquivo real
+    localStorage.setItem("alunos",JSON.stringify(alunos));
+    alert("Comprovante enviado com sucesso! O administrador poderá verificar.");
+}
+
+// ===== ADMIN =====
+function renderAlunos(){
+    let html="<table><tr><th>Nome</th><th>Email</th><th>Classe</th><th>Status</th><th>Ações</th></tr>";
+    alunos.forEach((a,i)=>{html+=`<tr><td>${a.nome}</td><td>${a.email}</td><td>${a.classe}</td><td>${a.status}</td><td>
+    <button onclick="visualizarFormulario(${i})">Formulário</button>
+    <button onclick="confirmarMatricula(${i})">Confirmar Matrícula</button>
+    <button onclick="lancarNotas(${i})">Lançar Notas</button>
+    <button onclick="registrarPagamento(${i})">Registrar Pagamento</button>
+    <button onclick="verProgresso(${i})">Progresso</button>
+    </td></tr>`;});
+    html+="</table>"; listaAlunos.innerHTML=html;
+}
+
+// ===== VISUALIZAR FORMULÁRIO COMPLETO COM IMAGEM =====
+function visualizarFormulario(index){
+    let a=alunos[index];
+    let container=document.createElement("div");
+    container.style.padding="10px"; container.style.background="#fff"; container.style.border="1px solid #333";
+    container.style.position="fixed"; container.style.top="50%"; container.style.left="50%";
+    container.style.transform="translate(-50%,-50%)"; container.style.zIndex=1000; container.style.maxWidth="90%"; container.style.maxHeight="90%"; container.style.overflow="auto";
+
+    container.innerHTML=`<pre>Nome: ${a.nome}
+Email: ${a.email}
+Telefone: ${a.telefone}
+Classe: ${a.classe}
+Número do Aluno: ${a.numeroAluno}
+Número Instituição: ${a.numeroInstituicao}
+Senha: ${a.senha}
+WhatsApp: ${a.telefone}
+Disciplinas: ${a.disciplinas.join(", ")}
+Modalidade de Pagamento: ${a.modalidadePagamento || "Não enviado"}</pre>`;
+
+    if(a.comprovantePagamento){
+        let img=document.createElement("img");
+        img.src=URL.createObjectURL(a.comprovantePagamento);
+        img.style.maxWidth="100%";
+        img.style.marginTop="10px";
+        container.appendChild(img);
+    } else { container.innerHTML += "<p>Comprovante: Não enviado</p>"; }
+
+    let btnFechar=document.createElement("button");
+    btnFechar.innerText="Fechar";
+    btnFechar.style.marginTop="10px";
+    btnFechar.onclick=()=>{document.body.removeChild(container);};
+    container.appendChild(btnFechar);
+
+    document.body.appendChild(container);
+}
+
+// ===== OUTRAS FUNÇÕES ADMIN =====
+function confirmarMatricula(index){alunos[index].status="Matriculado"; localStorage.setItem("alunos",JSON.stringify(alunos)); alert("Matrícula confirmada!"); renderAlunos();}
+function lancarNotas(index){let aluno=alunos[index]; aluno.disciplinas.forEach(d=>{let t1=prompt(`Nota Teste1 (${d}):`,aluno.notas[d].teste1); let t2=prompt(`Nota Teste2 (${d}):`,aluno.notas[d].teste2); let tf=prompt(`Nota Final (${d}):`,aluno.notas[d].testeFinal); let media=((Number(t1)||0+Number(t2)||0+Number(tf)||0)/3).toFixed(1); aluno.notas[d]={teste1:t1,teste2:t2,testeFinal:tf,media:media};}); localStorage.setItem("alunos",JSON.stringify(alunos)); alert("Notas lançadas!"); renderAlunos();}
+function registrarPagamento(index){let aluno=alunos[index]; let mes=prompt("Mês do pagamento:"); let valor=prompt("Valor pago:",aluno.plano.mensalidade); let e=aluno.extrato.find(ex=>ex.mes===mes); if(e)e.pago=true; localStorage.setItem("alunos",JSON.stringify(alunos)); alert("Pagamento registrado!"); renderAlunos();}
+function verProgresso(index){let aluno=alunos[index]; let msg=""; for(const d in aluno.progresso){let p=aluno.progresso[d]; msg+=`${d}: Total: ${p.totalAulas}, Realizadas: ${p.aulasRealizadas}, Faltas: ${p.faltas}, Participação: ${p.participacao}\n`; } alert(msg);}
+function pesquisarAluno(){let termo=prompt("Digite nome, email ou número do aluno:"); let encontrados=alunos.filter(a=>a.nome.includes(termo)||a.email.includes(termo)||a.numeroAluno==termo); if(encontrados.length===0){alert("Aluno não encontrado."); return;} let msg=""; encontrados.forEach(a=>msg+=`Nome: ${a.nome}, Email: ${a.email}, Número: ${a.numeroAluno}, Status: ${a.status}\n`); alert(msg);}
+</script>
+
+</body>
+</html>
